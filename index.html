@@ -89,7 +89,7 @@
     margin-top: 6px;
     letter-spacing: 1px;
   }
-  .sidebar nav { padding: 0 16px; }
+  .sidebar nav { padding: 0 16px; overflow-x: auto; }
   .sidebar nav a {
     display: block;
     color: #c4b0cc;
@@ -100,6 +100,8 @@
     transition: all 0.25s cubic-bezier(.4,0,.2,1);
     margin-bottom: 2px;
     border-left: 3px solid transparent;
+    white-space: nowrap;
+    min-width: fit-content;
   }
   .sidebar nav a:hover {
     background: rgba(107,2,125,0.25);
@@ -339,6 +341,9 @@
     transition: all 0.3s cubic-bezier(.4,0,.2,1);
     border: 1px solid transparent;
     cursor: default;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
   }
   .endpoint:hover {
     transform: translateY(-2px);
@@ -372,6 +377,8 @@
     box-shadow: var(--shadow-sm);
     font-size: 13.5px;
     transition: box-shadow 0.3s;
+    display: block;
+    overflow-x: auto;
   }
   table:hover {
     box-shadow: var(--shadow-md);
