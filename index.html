@@ -1059,7 +1059,7 @@
         <li><strong>Policy Renewals (11.1–11.7)</strong> — new <strong>11. Renewals</strong> section: list renewals, lead renewal check, standard options, plans Excel download, alternative offers, and accept/reject endpoints under <code>/renewals/</code>.</li>
         <li><strong>Automatic issuance routing (7.2)</strong> — after preconditions pass, clean requests move to <code>pending_issuance</code>; failed eligibility checks or business-rule flags route to <code>pending_second_review</code>.</li>
         <li><strong>Endorsement locks &amp; deletion guard (10.x)</strong> — endorsement endpoints return <code>423 Locked</code> on renewed (<code>policy_renewed</code>), matured (<code>policy_matured</code>), rejected (<code>policy_rejected</code>), or expired (<code>policy_expired</code>) policies; a deletion <code>effective_date</code> before the member's inception date returns <code>400</code>.</li>
-        <li><strong>New member fields on ER export/import &amp; updates (10.5–10.6)</strong> — export template gains <code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns for non-Group-Life products; <code>update_fields_data</code> accepts the four new fields.</li>
+        <li><strong>New member fields on ER export/import &amp; updates (10.5–10.6)</strong> — export template gains <code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns; <code>update_fields_data</code> accepts the four new fields.</li>
       </ul>
 
       <h3>What's New — December 7, 2026</h3>
@@ -2058,7 +2058,7 @@
       <li>Medical/Life Category columns use <strong>names</strong> (e.g. K100), not IDs</li>
       <li>Existing members have Effective Date blank</li>
       <li>Any pending name/phone updates already in this ER are reflected in the export</li>
-      <li><code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns are included for non-Group-Life products, prefilled from existing members; <code>Gender</code> and <code>Marital Status</code> are rendered as dropdowns</li>
+      <li><code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns are prefilled from existing members; <code>Gender</code> and <code>Marital Status</code> are rendered as dropdowns</li>
     </ul>
     <p><strong>Response:</strong> Excel file (<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>)</p>
     <p><strong>Error Responses:</strong></p>
