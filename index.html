@@ -1008,6 +1008,15 @@
     <a href="#s10-7"><span class="num">10.7</span>Remove Item</a>
     <a href="#s10-8"><span class="num">10.8</span>Submit ER</a>
 
+    <a class="section-title">Renewals</a>
+    <a href="#s11-1"><span class="num">11.1</span>List Renewals</a>
+    <a href="#s11-2"><span class="num">11.2</span>Lead Renewal Check</a>
+    <a href="#s11-3"><span class="num">11.3</span>Standard Options</a>
+    <a href="#s11-4"><span class="num">11.4</span>Plans Excel</a>
+    <a href="#s11-5"><span class="num">11.5</span>Alternative Offer</a>
+    <a href="#s11-6"><span class="num">11.6</span>Accept Offer</a>
+    <a href="#s11-7"><span class="num">11.7</span>Reject Offer</a>
+
     <a class="section-title">Reference</a>
     <a href="#workflow">Workflow Summary</a>
     <a href="#status-flow">Status Flows</a>
@@ -1044,6 +1053,14 @@
 
     <!-- ── What's New ── -->
     <div class="callout">
+      <h3>What's New — December 14, 2026</h3>
+      <ul>
+        <li><strong>Policy Renewals (11.1–11.7)</strong> — new <strong>11. Renewals</strong> section: list renewals, lead renewal check, standard options, plans Excel download, alternative offers, and accept/reject endpoints under <code>/renewals/</code>.</li>
+        <li><strong>Automatic issuance routing (7.2)</strong> — after preconditions pass, clean requests move to <code>pending_issuance</code>; failed eligibility checks or business-rule flags route to <code>pending_second_review</code>. Reasons are internal only — responses expose just the status.</li>
+        <li><strong>Endorsement locks &amp; deletion guard (10.x)</strong> — endorsement endpoints return <code>423 Locked</code> on renewed (<code>policy_renewed</code>), matured (<code>policy_matured</code>), rejected (<code>policy_rejected</code>), or expired (<code>policy_expired</code>) policies; a deletion <code>effective_date</code> before the member's inception date returns <code>400</code>.</li>
+        <li><strong>New member fields on ER export/import &amp; updates (10.5–10.6)</strong> — export template gains <code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns for non-Group-Life products; <code>update_fields_data</code> accepts the four new fields.</li>
+      </ul>
+
       <h3>What's New — December 7, 2026</h3>
       <p><strong>OCR Processing Endpoint (2.1)</strong><br>
       New endpoint <code>POST /sme/api/v2/ocr/process/</code> to extract structured data from document images (tax cards, commercial registers, quotations) via OCR before creating leads.</p>
@@ -1729,6 +1746,8 @@
     }
   ]
 }</pre>
+    <p class="note"><strong>Automatic issuance routing:</strong> once the preconditions above pass, the request is routed automatically. A clean request moves to <code>pending_issuance</code>. If any eligibility check fails or a business-rule flag is raised, the request is routed to <code>pending_second_review</code> instead. The reasons are internal only — responses expose just the status. Renewal identity (policy year / KAF number) is applied only when the request actually enters <code>pending_issuance</code>.</p>
+    <p class="note"><strong>New response fields:</strong> purchase-request responses now expose <code>is_renewal</code>, <code>policy_renewal_id</code>, and <code>insurance_register_state</code>.</p>
 
     <hr>
 
@@ -1750,6 +1769,10 @@
         <li><strong>Employee deletion cascades</strong> to all their active dependents; deleting a single dependent does not cascade.</li>
         <li><strong>Medical and Life categories</strong> for new additions must already exist among the policy’s active members (plan restriction).</li>
         <li><strong>Categories, member_type, and country</strong> are not editable mid-policy. GTL (group term life) updates keep a separate path for salary, life_category_id, and subgroup_id.</li>
+        <li><strong>Locked policies (423):</strong> endorsement endpoints return <code>423 Locked</code> when the policy was renewed (<code>policy_renewed</code>), matured (<code>policy_matured</code>), rejected (<code>policy_rejected</code>), or expired (<code>policy_expired</code>) — endorsements are closed on such policies.</li>
+        <li><strong>Deletion before inception:</strong> a deletion item whose <code>effective_date</code> falls before the member's inception date returns <code>400</code>.</li>
+        <li><strong>Update fields:</strong> <code>update_fields_data</code> (action_type <code>update</code>) now also accepts <code>gender</code>, <code>occupation</code>, <code>hiring_date</code>, and <code>marital_status</code>.</li>
+        <li><strong>Export/import member fields:</strong> the export template (<code>GET /endorsement-requests/{er_id}/export-template/</code>) now includes <code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns for non-Group-Life products, prefilled from existing members with dropdowns for Gender and Marital Status. Importing a sheet with changed values for existing members creates update items; additions carry the new fields in <code>temp_member_data</code>.</li>
       </ol>
     </div>
 
@@ -1925,7 +1948,7 @@
   <span class="key">"policy_member"</span>: <span class="num">45</span>,
   <span class="key">"effective_date"</span>: <span class="str">"2026-04-01"</span>
 }</pre>
-    <p><strong>Validations (deletion):</strong> <code>policy_member</code> must be <code>is_active=True</code> and belong to this policy.</p>
+    <p><strong>Validations (deletion):</strong> <code>policy_member</code> must be <code>is_active=True</code> and belong to this policy. An <code>effective_date</code> before the member's inception date returns <code>400</code>.</p>
     <p class="note"><strong>Employee cascade (enforced at submit, not at creation):</strong> if this member is an employee, all of their active dependents must also be added as deletion items before the ER can be submitted.</p>
 
     <p><strong>Update item (non-transactional):</strong></p>
@@ -1939,7 +1962,7 @@
 }</pre>
     <p><strong>Editable fields:</strong></p>
     <ul>
-      <li>General: <code>name</code>, <code>mobile_number</code>, <code>national_id</code>, <code>date_of_birth</code>, <code>bank_details</code> (only when policy <code>reimbursement_type = employee</code>), and <code>staff_id</code> (dependents only).</li>
+      <li>General: <code>name</code>, <code>mobile_number</code>, <code>national_id</code>, <code>date_of_birth</code>, <code>gender</code>, <code>occupation</code>, <code>hiring_date</code>, <code>marital_status</code>, <code>bank_details</code> (only when policy <code>reimbursement_type = employee</code>), and <code>staff_id</code> (dependents only).</li>
       <li>GTL path (group term life): <code>salary</code>, <code>life_category_id</code>, <code>subgroup_id</code> — handled separately from member profile fields.</li>
       <li><strong>Not editable mid-policy:</strong> <code>categories</code> (except the GTL <code>life_category_id</code>), <code>member_type</code>, and <code>country</code>. These require deletion + re-addition.</li>
     </ul>
@@ -1959,29 +1982,32 @@
     <ul>
       <li><code>400</code> — ER not in draft, invalid action_type, invalid category name, validation failure</li>
       <li><code>404</code> — ER not found, policy_member not found or not active</li>
+      <li><code>423 Locked</code> — Policy renewed, matured, rejected, or expired; endorsements are closed</li>
     </ul>
 
     <h3 id="s10-6a">10.6 Export ER Template (Excel)</h3>
     <div class="endpoint"><span class="method method-get">GET</span> /endorsement-requests/{er_id}/export-template/</div>
     <p>Download an Excel template pre-populated with all active policy members. The broker edits this file offline — adds new rows for additions, changes Name or Phone on existing rows for updates — then re-imports it via the import endpoint.</p>
-    <p><strong>Template columns:</strong> Name, Date of Birth, Country, Medical Category, Life Category, Member Type, National ID, Staff ID, Phone, Effective Date</p>
+    <p><strong>Template columns:</strong> Name, Date of Birth, Country, Medical Category, Life Category, Member Type, National ID, Staff ID, Phone, Effective Date, Gender, Occupation, Hiring Date, Marital Status</p>
     <ul>
       <li>Medical/Life Category columns use <strong>names</strong> (e.g. K100), not IDs</li>
       <li>Existing members have Effective Date blank</li>
       <li>Any pending name/phone updates already in this ER are reflected in the export</li>
+      <li><code>Gender</code>, <code>Occupation</code>, <code>Hiring Date</code>, and <code>Marital Status</code> columns are included for non-Group-Life products, prefilled from existing members; <code>Gender</code> and <code>Marital Status</code> are rendered as dropdowns</li>
     </ul>
     <p><strong>Response:</strong> Excel file (<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>)</p>
     <p><strong>Error Responses:</strong></p>
     <ul>
       <li><code>404</code> — ER not found, not in <code>draft</code> status, or does not belong to you</li>
+      <li><code>423 Locked</code> — Policy renewed, matured, rejected, or expired; endorsements are closed</li>
     </ul>
 
     <h3 id="s10-6b">10.6 Import ER Excel</h3>
     <div class="endpoint"><span class="method method-post">POST</span> /endorsement-requests/{er_id}/import/</div>
     <p>Import a filled Excel template to bulk-create ER items. Mirrors the frontend import logic:</p>
     <ul>
-      <li>Rows whose National ID matches an existing active member with changed name or phone → <strong>update</strong> items</li>
-      <li>Rows with no National ID match → <strong>addition</strong> items</li>
+      <li>Rows whose National ID matches an existing active member with changed name, phone, gender, occupation, hiring date, or marital status → <strong>update</strong> items</li>
+      <li>Rows with no National ID match → <strong>addition</strong> items; the new fields are carried in <code>temp_member_data</code></li>
       <li>Unchanged rows are silently skipped</li>
     </ul>
     <p>Existing ER items are <strong>NOT</strong> cleared — new items are appended. Category columns accept names (e.g. <code>K100</code>).</p>
@@ -2005,6 +2031,7 @@
     <ul>
       <li><code>400</code> — No file uploaded, invalid Excel, empty sheet</li>
       <li><code>404</code> — ER not found, not in <code>draft</code> status, or does not belong to you</li>
+      <li><code>423 Locked</code> — Policy renewed, matured, rejected, or expired; endorsements are closed</li>
     </ul>
 
     <h3 id="s10-7">10.7 Remove Item from Endorsement Request</h3>
@@ -2054,6 +2081,87 @@
       <li><code>409 Conflict</code> — One or more items conflict with a pending item in another open ER. Includes <code>error</code> string and <code>conflicts</code> array (see gate 2 above).</li>
       <li><code>400</code> — Validation failed (NID errors, duplicates, missing staff ID, invalid medical category, missing dependents in employee deletion, missing documents, blocked child addition, etc.) — includes <code>details</code> array</li>
       <li><code>404</code> — ER not found, not in draft, or does not belong to you</li>
+    </ul>
+
+    <hr>
+
+    <!-- ══════════ 11. RENEWALS ══════════ -->
+    <h2 id="renewals">11. Renewals</h2>
+    <p>Policy renewals for the broker — list pending offers, review plan options, create alternative offers, and accept or reject an offer.</p>
+
+    <h3 id="s11-1">11.1 List Renewals</h3>
+    <div class="endpoint"><span class="method method-get">GET</span> /renewals/</div>
+    <p>Returns all renewal records for the broker as an array of renewal objects.</p>
+    <p><strong>Query Parameters (optional):</strong></p>
+    <ul>
+      <li><code>status</code> — filter by renewal status: <code>pending</code>, <code>offer_accepted</code>, <code>renewed</code>, <code>rejected</code></li>
+      <li><code>quotation_id</code> — filter by the originating quotation</li>
+    </ul>
+    <p><strong>Success Response (200 OK):</strong> array of renewal objects.</p>
+
+    <h3 id="s11-2">11.2 Lead Renewal Check</h3>
+    <div class="endpoint"><span class="method method-get">GET</span> /renewals/lead-check/{lead_id}/</div>
+    <p>Checks whether a lead is blocked by an unresolved renewal.</p>
+    <p><strong>Success Response (200 OK):</strong></p>
+    <pre class="json">{
+  <span class="key">"blocked"</span>: <span class="kw">true</span>,
+  <span class="key">"message"</span>: <span class="str">"An unresolved renewal exists for this lead."</span>
+}</pre>
+    <p class="note"><code>blocked</code> is <code>true</code> when an unresolved renewal exists for the lead; otherwise <code>false</code> with <code>message</code> = <code>null</code>.</p>
+
+    <h3 id="s11-3">11.3 Standard Options</h3>
+    <div class="endpoint"><span class="method method-get">GET</span> /renewals/{pk}/standard-options/</div>
+    <p>Returns the standard (no-change) renewal offer quotations for the renewal.</p>
+    <p><strong>Success Response (200 OK):</strong> list of standard renewal offer quotations.</p>
+
+    <h3 id="s11-4">11.4 Download Plans Excel</h3>
+    <div class="endpoint"><span class="method method-get">GET</span> /renewals/{pk}/plans-excel/</div>
+    <p>Downloads the renewal member/plan Excel workbook.</p>
+    <p><strong>Response:</strong> Excel file (<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>)</p>
+
+    <h3 id="s11-5">11.5 Create Alternative Offer</h3>
+    <div class="endpoint"><span class="method method-post">POST</span> /renewals/{pk}/alternatives/</div>
+    <p>Creates an alternative renewal offer by assigning a plan to every roster member.</p>
+    <p><strong>Request Body (JSON):</strong></p>
+    <pre class="json">{
+  <span class="key">"members"</span>: [
+    {
+      <span class="key">"policy_member_id"</span>: <span class="num">1</span>,
+      <span class="key">"medical_category_id"</span>: <span class="num">1</span>,
+      <span class="key">"life_category_id"</span>: <span class="num">1</span>
+    }
+  ]
+}</pre>
+    <ul>
+      <li>Every roster member must be submitted <strong>exactly once</strong>.</li>
+      <li>Only approved renewal plan template ids are allowed.</li>
+    </ul>
+    <p><strong>Error Responses (400):</strong> members missing or duplicated; invalid plan ids; a dependent placed on a higher plan than the employee; nothing changed from the current plans; or the renewal decision is locked.</p>
+
+    <h3 id="s11-6">11.6 Accept Offer</h3>
+    <div class="endpoint"><span class="method method-post">POST</span> /renewals/{pk}/quotations/{quotation_id}/accept/</div>
+    <p><strong>No request body.</strong> Accepts the selected quotation and creates/promotes the purchase request in <code>pending_documents</code> status.</p>
+    <p><strong>Success Response (200 OK):</strong></p>
+    <pre class="json">{
+  <span class="key">"purchase_request_id"</span>: <span class="num">456</span>,
+  <span class="key">"purchase_request_status"</span>: <span class="str">"pending_documents"</span>,
+  <span class="key">"issuance_block_reason"</span>: <span class="kw">null</span>
+}</pre>
+    <p class="note"><code>issuance_block_reason</code> is non-null when the new purchase request cannot be submitted for issuance yet (e.g. an open endorsement on the expiring policy).</p>
+    <p><strong>Error Responses:</strong></p>
+    <ul>
+      <li><code>400</code> — The renewal decision is locked</li>
+    </ul>
+
+    <h3 id="s11-7">11.7 Reject Offer</h3>
+    <div class="endpoint"><span class="method method-post">POST</span> /renewals/{pk}/reject/</div>
+    <p>Rejects the renewal offer.</p>
+    <p><strong>Request Body (JSON):</strong></p>
+    <pre class="json">{ <span class="key">"reason"</span>: <span class="str">"Client declined the renewal offer."</span> }</pre>
+    <p><code>reason</code> is required (minimum 3 characters).</p>
+    <p><strong>Error Responses:</strong></p>
+    <ul>
+      <li><code>400</code> — Missing/short reason, or the renewal is not in an unaccepted <code>pending</code> state</li>
     </ul>
 
     <hr>
@@ -2832,6 +2940,13 @@
         <tr><td>10.6</td><td><span class="method method-post">POST</span></td><td><code>/endorsement-requests/{er_id}/import/</code></td><td>Import filled Excel to bulk-create ER items</td></tr>
         <tr><td>10.7</td><td><span class="method method-delete">DELETE</span></td><td><code>/endorsement-requests/{er_id}/items/{item_id}/</code></td><td>Remove item from draft ER</td></tr>
         <tr><td>10.8</td><td><span class="method method-post">POST</span></td><td><code>/endorsement-requests/{er_id}/submit/</code></td><td>Submit ER for operations review</td></tr>
+        <tr><td>11.1</td><td><span class="method method-get">GET</span></td><td><code>/renewals/</code></td><td>List renewals (optional <code>?status=</code>, <code>?quotation_id=</code> filters)</td></tr>
+        <tr><td>11.2</td><td><span class="method method-get">GET</span></td><td><code>/renewals/lead-check/{lead_id}/</code></td><td>Check if a lead is blocked by an unresolved renewal</td></tr>
+        <tr><td>11.3</td><td><span class="method method-get">GET</span></td><td><code>/renewals/{pk}/standard-options/</code></td><td>Get standard (no-change) renewal offer quotations</td></tr>
+        <tr><td>11.4</td><td><span class="method method-get">GET</span></td><td><code>/renewals/{pk}/plans-excel/</code></td><td>Download renewal member/plan Excel workbook</td></tr>
+        <tr><td>11.5</td><td><span class="method method-post">POST</span></td><td><code>/renewals/{pk}/alternatives/</code></td><td>Create alternative renewal offer</td></tr>
+        <tr><td>11.6</td><td><span class="method method-post">POST</span></td><td><code>/renewals/{pk}/quotations/{quotation_id}/accept/</code></td><td>Accept renewal offer</td></tr>
+        <tr><td>11.7</td><td><span class="method method-post">POST</span></td><td><code>/renewals/{pk}/reject/</code></td><td>Reject renewal offer (reason required)</td></tr>
       </tbody>
     </table>
 
